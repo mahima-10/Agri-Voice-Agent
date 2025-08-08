@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+pydub
+vosk
+sounddevice
+soundfile
+requests
+python-dotenv
+google-generativeai
+gtts
+googletrans

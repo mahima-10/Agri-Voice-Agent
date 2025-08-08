@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agri-Voice Agent</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8F9FA;
+        }
+        .container {
+            max-width: 800px;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+    <div class="container bg-white p-8 rounded-xl shadow-lg border border-gray-200">
+        <div class="flex items-center mb-6">
+            <svg class="w-10 h-10 text-green-600 mr-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.132l-3.328 3.328a2 2 0 01-2.828 0l-3.328-3.328m8.484 0l-3.328-3.328a2 2 0 00-2.828 0l-3.328 3.328m8.484 0l3.328 3.328a2 2 0 012.828 0l3.328-3.328m-8.484 0l3.328-3.328a2 2 0 002.828 0l3.328 3.328M4 12h16" />
+            </svg>
+            <h1 class="text-3xl font-bold text-gray-800">Agri-Voice Agent</h1>
+        </div>
+
+        <p class="text-gray-600 mb-6">
+            Welcome! I am your Agri-Voice Agent. I can provide real-time, location-based advice on weather, soil health, and market trends.
+        </p>
+
+        <div class="bg-gray-50 p-6 rounded-lg border border-gray-200 mb-6">
+            <h2 class="text-xl font-semibold text-gray-700 mb-2">Instructions</h2>
+            <ol class="list-decimal list-inside text-gray-600 space-y-1">
+                <li>Click "Start Recording" to begin. Your browser will ask for location and microphone access.</li>
+                <li>When prompted, speak your query (e.g., "Patna mein baarish hogi kya?").</li>
+                <li>Click "Stop Recording" and wait for the agent to process the query and generate an audio response.</li>
+            </ol>
+        </div>
+
+        <div id="location-display" class="bg-blue-100 text-blue-800 p-4 rounded-lg mb-6 hidden">
+            <p><strong class="font-bold">Current Location:</strong> <span id="current-location-text">Loading...</span></p>
+        </div>
+
+        <div class="flex items-center space-x-4">
+            <button id="start-button" class="flex-1 bg-green-600 text-white font-bold py-3 px-6 rounded-lg shadow-md hover:bg-green-700 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                Start Recording
+            </button>
+            <button id="stop-button" class="flex-1 bg-red-600 text-white font-bold py-3 px-6 rounded-lg shadow-md hover:bg-red-700 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2" disabled>
+                Stop Recording
+            </button>
+        </div>
+
+        <div id="status-message" class="mt-6 text-center text-gray-500 italic">
+            Waiting for your command...
+        </div>
+
+        <div id="response-container" class="mt-6 hidden">
+            <h2 class="text-xl font-semibold text-gray-700 mb-2">Agent's Response</h2>
+            <div id="response-text" class="bg-gray-50 p-4 rounded-lg border border-gray-200 text-gray-800 whitespace-pre-wrap"></div>
+            <audio id="response-audio" class="mt-4 w-full" controls></audio>
+        </div>
+    </div>
+
+    <script>
+        let mediaRecorder;
+        let audioChunks = [];
+        let lat, lon;
+        
+        const startButton = document.getElementById('start-button');
+        const stopButton = document.getElementById('stop-button');
+        const statusMessage = document.getElementById('status-message');
+        const responseContainer = document.getElementById('response-container');
+        const responseText = document.getElementById('response-text');
+        const responseAudio = document.getElementById('response-audio');
+        const locationDisplay = document.getElementById('location-display');
+        const currentLocationText = document.getElementById('current-location-text');
+
+        // Function to update the location display
+        function updateLocationDisplay(location) {
+            if (location) {
+                currentLocationText.textContent = location;
+                locationDisplay.classList.remove('hidden');
+            } else {
+                locationDisplay.classList.add('hidden');
+            }
+        }
+
+        startButton.addEventListener('click', async () => {
+            statusMessage.textContent = 'Please grant location and microphone access...';
+            startButton.disabled = true;
+            
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = (event) => {
+                    audioChunks.push(event.data);
+                };
+
+                mediaRecorder.onstop = async () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                    const formData = new FormData();
+                    formData.append('audio_file', audioBlob, 'query.wav');
+                    formData.append('lat', lat);
+                    formData.append('lon', lon);
+
+                    try {
+                        statusMessage.textContent = 'Sending audio to server...';
+                        const response = await fetch('/process-query', {
+                            method: 'POST',
+                            body: formData
+                        });
+
+                        if (response.ok) {
+                            const data = await response.json();
+                            statusMessage.textContent = 'Response received. Playing audio...';
+                            responseContainer.classList.remove('hidden');
+                            responseText.textContent = data.response_text;
+                            responseAudio.src = data.audio_file + "?t=" + Date.now();
+                            responseAudio.load();
+                            responseAudio.play().catch(e => console.error("Audio playback failed:", e));
+                            
+                            // Check for location confirmation message to update UI
+                            const locationMatch = data.response_text.match(/स्थान (.+?) सेट हो गया है|स्थान (.+?) के रूप में सेट किया है/);
+                            if (locationMatch) {
+                                const city = locationMatch[1] || locationMatch[2];
+                                updateLocationDisplay(city);
+                            } else if (data.response_text.includes("वर्तमान स्थान")) {
+                                const cityMatch = data.response_text.match(/आपका वर्तमान स्थान (.+?) है/);
+                                if (cityMatch) {
+                                    updateLocationDisplay(cityMatch[1]);
+                                }
+                            }
+                        } else {
+                            const errorData = await response.json();
+                            statusMessage.textContent = `Error: ${errorData.detail}`;
+                        }
+                    } catch (error) {
+                        statusMessage.textContent = `An error occurred: ${error.message}`;
+                        console.error('Fetch error:', error);
+                    } finally {
+                        startButton.disabled = false;
+                        stopButton.disabled = true;
+                    }
+                };
+                
+                await new Promise((resolve, reject) => {
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            lat = position.coords.latitude;
+                            lon = position.coords.longitude;
+                            resolve();
+                        },
+                        reject
+                    );
+                });
+
+                mediaRecorder.start();
+                statusMessage.textContent = 'Recording started. Speak now!';
+                stopButton.disabled = false;
+
+            } catch (error) {
+                statusMessage.textContent = `Error granting access: ${error.message}`;
+                startButton.disabled = false;
+            }
+        });
+
+        stopButton.addEventListener('click', () => {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+                statusMessage.textContent = 'Recording stopped. Processing...';
+                stopButton.disabled = true;
+                startButton.disabled = true;
+            }
+        });
+    </script>
+</body>
+</html>

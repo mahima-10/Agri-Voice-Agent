@@ -1,0 +1,50 @@
+{
+  "Bengaluru": {
+    "soil": {
+      "moisture": "low",
+      "type": "loam",
+      "pH": 6.2
+    },
+    "market": {
+      "crop": "ragi",
+      "price_per_qtl": 3500,
+      "trend": "stable"
+    },
+    "policies": {
+      "schemes": ["PM-Kisan", "Kisan Credit Card"],
+      "notes": "State policies for Karnataka apply."
+    }
+  },
+  "Patna": {
+    "soil": {
+      "moisture": "high",
+      "type": "clay",
+      "pH": 7.1
+    },
+    "market": {
+      "crop": "wheat",
+      "price_per_qtl": 2100,
+      "trend": "rising"
+    },
+    "policies": {
+      "schemes": ["Pradhan Mantri Fasal Bima Yojana"],
+      "notes": "State policies for Bihar apply."
+    }
+  },
+  "Delhi": {
+    "soil": {
+      "moisture": "low",
+      "type": "sandy",
+      "pH": 6.8
+    },
+    "market": {
+      "crop": "maize",
+      "price_per_qtl": 1800,
+      "trend": "falling"
+    },
+    "policies": {
+      "schemes": ["Delhi Jal Board Water Subsidy"],
+      "notes": "Specific urban agricultural policies apply."
+    }
+  }
+}
